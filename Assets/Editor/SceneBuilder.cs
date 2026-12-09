@@ -47,6 +47,8 @@ public static class SceneBuilder
             new Vector3(0.9f, 1.0f, 0.02f), new Color(1f, 0.9f, 0.2f, 0.25f));
         SetTransparent(zone.GetComponent<Renderer>().material);
 
+        BuildStadiumDecor();
+
         // 結果表示マネージャー
         var managerObj = new GameObject("Phase1Manager");
         var manager = managerObj.AddComponent<Phase1Manager>();
@@ -112,6 +114,92 @@ public static class SceneBuilder
             "1. Hierarchy右クリック > XR > XR Origin (VR) を追加し、位置を (0, 0, -0.5) にする\n" +
             "2. Quest 3をLink接続して再生ボタンを押す",
             "OK");
+    }
+
+    // 球場らしい見た目の飾り（Phase 1はプリミティブ形状＋単色マテリアルの組み合わせ）
+    static void BuildStadiumDecor()
+    {
+        // 空と霧
+        RenderSettings.ambientLight = new Color(0.55f, 0.65f, 0.8f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.75f, 0.85f, 0.95f);
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 90f;
+        RenderSettings.fogEndDistance = 220f;
+
+        // 内野の土（ダイヤモンド型）
+        var infield = MakePrimitive(PrimitiveType.Cube, "InfieldDirt", new Vector3(0f, 0.01f, 13f),
+            new Vector3(19f, 0.02f, 19f), new Color(0.72f, 0.55f, 0.38f));
+        infield.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+        // 芝の縞模様（外野）
+        for (int i = 0; i < 5; i++)
+        {
+            Color stripe = i % 2 == 0 ? new Color(0.22f, 0.5f, 0.27f) : new Color(0.28f, 0.6f, 0.33f);
+            MakePrimitive(PrimitiveType.Cube, "GrassStripe" + i, new Vector3(0f, 0.005f, 32f + i * 10f),
+                new Vector3(90f, 0.01f, 10f), stripe);
+        }
+        // ファウルライン（左右45度）
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var line = MakePrimitive(PrimitiveType.Cube, side < 0 ? "FoulLineL" : "FoulLineR",
+                new Vector3(side * 28f, 0.02f, 28f), new Vector3(0.25f, 0.02f, 80f), Color.white);
+            line.transform.rotation = Quaternion.Euler(0f, side * 45f, 0f);
+        }
+        // 塁ベース
+        MakePrimitive(PrimitiveType.Cube, "Base1", new Vector3(13f, 0.05f, 13f),
+            new Vector3(0.4f, 0.1f, 0.4f), Color.white);
+        MakePrimitive(PrimitiveType.Cube, "Base2", new Vector3(0f, 0.05f, 26f),
+            new Vector3(0.4f, 0.1f, 0.4f), Color.white);
+        MakePrimitive(PrimitiveType.Cube, "Base3", new Vector3(-13f, 0.05f, 13f),
+            new Vector3(0.4f, 0.1f, 0.4f), Color.white);
+
+        // 外野スタンド（段々の箱）
+        for (int i = 0; i < 6; i++)
+        {
+            Color seat = i % 2 == 0 ? new Color(0.2f, 0.35f, 0.65f) : new Color(0.25f, 0.42f, 0.75f);
+            MakePrimitive(PrimitiveType.Cube, "Stand" + i, new Vector3(0f, 2f + i * 1.6f, 86f + i * 3f),
+                new Vector3(90f, 1.6f, 3f), seat);
+        }
+        // スコアボード
+        MakePrimitive(PrimitiveType.Cube, "Scoreboard", new Vector3(0f, 16f, 104f),
+            new Vector3(34f, 10f, 1f), new Color(0.08f, 0.1f, 0.16f));
+        MakeText("ScoreboardText", "ホームランキングVR", new Vector3(0f, 17.5f, 103.4f), 2.2f, Color.yellow);
+        MakeText("ScoreboardSub", "HOME RUN KING VR", new Vector3(0f, 14.5f, 103.4f), 1.4f, Color.white);
+        // フェンスの距離表示
+        MakeText("FenceText", "80m", new Vector3(0f, 2.4f, 79.6f), 1.6f, Color.yellow);
+
+        // 照明塔
+        foreach (float side in new[] { -1f, 1f })
+        {
+            MakePrimitive(PrimitiveType.Cylinder, "LightPole", new Vector3(side * 42f, 11f, 78f),
+                new Vector3(0.6f, 11f, 0.6f), new Color(0.35f, 0.38f, 0.42f));
+            MakePrimitive(PrimitiveType.Cube, "LightBank", new Vector3(side * 42f, 23f, 78f),
+                new Vector3(7f, 3.5f, 0.6f), new Color(0.95f, 0.97f, 1f));
+        }
+        // 雲（平たい球）
+        var cloudPositions = new[]
+        {
+            new Vector3(-35f, 42f, 120f), new Vector3(25f, 48f, 135f), new Vector3(55f, 38f, 110f)
+        };
+        foreach (Vector3 pos in cloudPositions)
+        {
+            MakePrimitive(PrimitiveType.Sphere, "Cloud", pos,
+                new Vector3(22f, 4f, 8f), new Color(1f, 1f, 1f, 0.9f));
+        }
+    }
+
+    static void MakeText(string name, string content, Vector3 pos, float size, Color color)
+    {
+        var obj = new GameObject(name);
+        obj.transform.position = pos;
+        obj.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+        var text = obj.AddComponent<TextMesh>();
+        text.text = content;
+        text.fontSize = 64;
+        text.characterSize = size * 0.1f;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.color = color;
     }
 
     static GameObject MakePrimitive(PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color)
