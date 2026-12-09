@@ -88,6 +88,7 @@ public static class SceneBuilder
         pitcher.ballPrefab = ballPrefab;
         pitcher.manager = manager;
         pitcher.ballSpeed = 20f; // 最初は当てやすいよう約72km/h
+        BuildCanPitcher(pitcherObj, pitcher);
 
         // バット（右コントローラー追従）
         var batObj = MakePrimitive(PrimitiveType.Cylinder, "Bat", new Vector3(0.4f, 1.2f, 0f),
@@ -114,6 +115,64 @@ public static class SceneBuilder
             "1. Hierarchy右クリック > XR > XR Origin (VR) を追加し、位置を (0, 0, -0.5) にする\n" +
             "2. Quest 3をLink接続して再生ボタンを押す",
             "OK");
+    }
+
+    // 缶キャラクター投手（2026-12-09決定）: 足なし・腕なし・手は浮遊・目はサングラス状ペイント・口なし。
+    // チーム別の缶の種類は未決定のため、色はここで差し替える（実在ブランドのロゴ・名称は使わない）。
+    static void BuildCanPitcher(GameObject pitcherObj, Pitcher pitcher)
+    {
+        Color canColor = new Color(0.8f, 0.12f, 0.15f);   // 缶の色（チームで差し替え）
+        Color capColor = new Color(0.1f, 0.2f, 0.55f);    // キャップの色
+
+        var body = new GameObject("CanBody");
+        body.transform.SetParent(pitcherObj.transform, false);
+
+        // 缶本体（円柱）＋白い帯＋銀の上蓋
+        MakePart(PrimitiveType.Cylinder, "Can", body.transform,
+            new Vector3(0f, -0.1f, 0f), new Vector3(0.55f, 0.55f, 0.55f), canColor);
+        MakePart(PrimitiveType.Cylinder, "CanStripe", body.transform,
+            new Vector3(0f, -0.25f, 0f), new Vector3(0.56f, 0.12f, 0.56f), Color.white);
+        MakePart(PrimitiveType.Cylinder, "CanTop", body.transform,
+            new Vector3(0f, 0.47f, 0f), new Vector3(0.46f, 0.03f, 0.46f),
+            new Color(0.75f, 0.78f, 0.82f));
+
+        // サングラス状ペイント（打者側＝-Z面の黒い帯。口はなし）
+        MakePart(PrimitiveType.Cube, "Sunglasses", body.transform,
+            new Vector3(0f, 0.18f, -0.26f), new Vector3(0.42f, 0.11f, 0.06f),
+            new Color(0.05f, 0.05f, 0.08f));
+
+        // キャップ（潰した球＋つば）
+        MakePart(PrimitiveType.Sphere, "Cap", body.transform,
+            new Vector3(0f, 0.52f, 0f), new Vector3(0.58f, 0.28f, 0.58f), capColor);
+        MakePart(PrimitiveType.Cube, "CapBrim", body.transform,
+            new Vector3(0f, 0.46f, -0.38f), new Vector3(0.4f, 0.04f, 0.28f), capColor);
+
+        // 浮いた手: 左＝グローブ（茶色の球）、右＝投げる手（肌色の球）。腕・足は付けない
+        var glove = MakePart(PrimitiveType.Sphere, "GloveHand", pitcherObj.transform,
+            new Vector3(-0.55f, 0f, -0.15f), new Vector3(0.34f, 0.38f, 0.2f),
+            new Color(0.45f, 0.28f, 0.15f));
+        var hand = MakePart(PrimitiveType.Sphere, "ThrowHand", pitcherObj.transform,
+            new Vector3(0.55f, 0f, -0.1f), new Vector3(0.2f, 0.2f, 0.2f),
+            new Color(0.95f, 0.8f, 0.65f));
+
+        var can = pitcherObj.AddComponent<CanCharacter>();
+        can.body = body.transform;
+        can.gloveHand = glove.transform;
+        can.throwHand = hand.transform;
+        can.pitcher = pitcher;
+    }
+
+    static GameObject MakePart(PrimitiveType type, string name, Transform parent,
+        Vector3 localPos, Vector3 scale, Color color)
+    {
+        var obj = GameObject.CreatePrimitive(type);
+        obj.name = name;
+        obj.transform.SetParent(parent, false);
+        obj.transform.localPosition = localPos;
+        obj.transform.localScale = scale;
+        obj.GetComponent<Renderer>().material.color = color;
+        Object.DestroyImmediate(obj.GetComponent<Collider>()); // 見た目だけ。球とぶつからない
+        return obj;
     }
 
     // 球場らしい見た目の飾り（Phase 1はプリミティブ形状＋単色マテリアルの組み合わせ）

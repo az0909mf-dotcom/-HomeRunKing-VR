@@ -11,6 +11,9 @@ public class Pitcher : MonoBehaviour
 
     float timer = 1.5f;
 
+    // 次の投球までの残り秒数（缶キャラの予備動作など、見た目側が参照する）
+    public float TimeUntilThrow => timer;
+
     void Update()
     {
         timer -= Time.deltaTime;
